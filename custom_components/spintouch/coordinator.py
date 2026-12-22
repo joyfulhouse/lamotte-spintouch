@@ -458,7 +458,7 @@ class SpinTouchCoordinator(DataUpdateCoordinator[SpinTouchData]):  # type: ignor
         self.async_set_updated_data(self._data)
         await self.async_connect()
 
-    @callback  # type: ignore[misc]
+    @callback  # type: ignore[misc, untyped-decorator]
     def _on_disconnect(self, _client: BleakClient) -> None:
         """Handle disconnection."""
         _LOGGER.info(
@@ -624,7 +624,7 @@ class SpinTouchCoordinator(DataUpdateCoordinator[SpinTouchData]):  # type: ignor
         """Stop periodic visibility checks."""
         self._timers.cancel(TIMER_VISIBILITY_CHECK)
 
-    @callback  # type: ignore[misc]
+    @callback  # type: ignore[misc, untyped-decorator]
     def async_handle_bluetooth_event(
         self,
         service_info: BluetoothServiceInfoBleak,
