@@ -187,7 +187,7 @@ class SpinTouchConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg,m
         )
 
     @staticmethod
-    @callback  # type: ignore[misc]
+    @callback  # type: ignore[misc, untyped-decorator]
     def async_get_options_flow(
         _config_entry: ConfigEntry,
     ) -> SpinTouchOptionsFlow:
