@@ -96,7 +96,7 @@ class TimerManager:
         # Cancel existing timer with same name (restart behavior)
         self.cancel(name)
 
-        @callback  # type: ignore[misc]
+        @callback  # type: ignore[misc, untyped-decorator]
         def _timer_callback() -> None:
             """Execute callback and clean up timer reference."""
             self._timers.pop(name, None)
