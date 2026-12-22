@@ -289,27 +289,27 @@ class TestDataValidation:
 
     def test_valid_timestamp_range(self) -> None:
         """Test timestamp validation accepts valid dates."""
-        assert SpinTouchData._is_valid_timestamp(2025, 11, 29, 12, 30, 45)
-        assert SpinTouchData._is_valid_timestamp(2020, 1, 1, 0, 0, 0)
-        assert SpinTouchData._is_valid_timestamp(2099, 12, 31, 23, 59, 59)
+        assert SpinTouchData._is_valid_timestamp(2025, 11, 29, hour=12, minute=30, second=45)
+        assert SpinTouchData._is_valid_timestamp(2020, 1, 1, hour=0, minute=0, second=0)
+        assert SpinTouchData._is_valid_timestamp(2099, 12, 31, hour=23, minute=59, second=59)
 
     def test_invalid_timestamp_year(self) -> None:
         """Test timestamp validation rejects invalid year."""
-        assert not SpinTouchData._is_valid_timestamp(2019, 11, 29, 12, 30, 45)
-        assert not SpinTouchData._is_valid_timestamp(2100, 11, 29, 12, 30, 45)
+        assert not SpinTouchData._is_valid_timestamp(2019, 11, 29, hour=12, minute=30, second=45)
+        assert not SpinTouchData._is_valid_timestamp(2100, 11, 29, hour=12, minute=30, second=45)
 
     def test_invalid_timestamp_month(self) -> None:
         """Test timestamp validation rejects invalid month."""
-        assert not SpinTouchData._is_valid_timestamp(2025, 0, 29, 12, 30, 45)
-        assert not SpinTouchData._is_valid_timestamp(2025, 13, 29, 12, 30, 45)
+        assert not SpinTouchData._is_valid_timestamp(2025, 0, 29, hour=12, minute=30, second=45)
+        assert not SpinTouchData._is_valid_timestamp(2025, 13, 29, hour=12, minute=30, second=45)
 
     def test_invalid_timestamp_day(self) -> None:
         """Test timestamp validation rejects invalid day."""
-        assert not SpinTouchData._is_valid_timestamp(2025, 11, 0, 12, 30, 45)
-        assert not SpinTouchData._is_valid_timestamp(2025, 11, 32, 12, 30, 45)
+        assert not SpinTouchData._is_valid_timestamp(2025, 11, 0, hour=12, minute=30, second=45)
+        assert not SpinTouchData._is_valid_timestamp(2025, 11, 32, hour=12, minute=30, second=45)
 
     def test_invalid_timestamp_time(self) -> None:
         """Test timestamp validation rejects invalid time."""
-        assert not SpinTouchData._is_valid_timestamp(2025, 11, 29, 24, 30, 45)
-        assert not SpinTouchData._is_valid_timestamp(2025, 11, 29, 12, 60, 45)
-        assert not SpinTouchData._is_valid_timestamp(2025, 11, 29, 12, 30, 60)
+        assert not SpinTouchData._is_valid_timestamp(2025, 11, 29, hour=24, minute=30, second=45)
+        assert not SpinTouchData._is_valid_timestamp(2025, 11, 29, hour=12, minute=60, second=45)
+        assert not SpinTouchData._is_valid_timestamp(2025, 11, 29, hour=12, minute=30, second=60)
