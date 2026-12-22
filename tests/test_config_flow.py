@@ -6,10 +6,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from custom_components.spintouch.config_flow import (
-    SpinTouchConfigFlow,
-    SpinTouchOptionsFlow,
-)
+from custom_components.spintouch.config_flow import SpinTouchConfigFlow
 from custom_components.spintouch.const import (
     CONF_DISK_SERIES,
     DEFAULT_DISK_SERIES,
@@ -226,8 +223,10 @@ class TestOptionsFlow:
             CONF_DISK_SERIES: "auto",
         }
 
-        flow = SpinTouchOptionsFlow(mock_entry)
+        flow = SpinTouchConfigFlow.async_get_options_flow(mock_entry)
+        flow.handler = "test-entry"
         flow.hass = MagicMock()
+        flow.hass.config_entries.async_get_known_entry.return_value = mock_entry
 
         result = await flow.async_step_init(None)
 
@@ -243,10 +242,14 @@ class TestOptionsFlow:
             CONF_DISK_SERIES: "auto",
         }
 
-        flow = SpinTouchOptionsFlow(mock_entry)
+        flow = SpinTouchConfigFlow.async_get_options_flow(mock_entry)
+        flow.handler = "test-entry"
         flow.hass = MagicMock()
+        flow.hass.config_entries.async_get_known_entry.return_value = mock_entry
 
         result = await flow.async_step_init({CONF_DISK_SERIES: "204"})
 
         assert result["type"] == "create_entry"
-        flow.hass.config_entries.async_update_entry.assert_called_once()
+        flow.hass.config_entries.async_update_entry.assert_called_once_with(
+            mock_entry, data={**mock_entry.data, CONF_DISK_SERIES: "204"}
+        )

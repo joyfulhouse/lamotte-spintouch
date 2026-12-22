@@ -285,7 +285,9 @@ class SpinTouchData:
                 elif ampm == 0 and hour == 12:
                     hour = 0
 
-            if not self._is_valid_timestamp(year, month, day, hour, minute, second):
+            if not self._is_valid_timestamp(
+                year, month, day, hour=hour, minute=minute, second=second
+            ):
                 _LOGGER.warning(
                     "Invalid timestamp values: %d-%02d-%02d %02d:%02d:%02d",
                     year,
@@ -312,7 +314,7 @@ class SpinTouchData:
 
     @staticmethod
     def _is_valid_timestamp(
-        year: int, month: int, day: int, hour: int, minute: int, second: int
+        year: int, month: int, day: int, *, hour: int, minute: int, second: int
     ) -> bool:
         """Validate timestamp component ranges."""
         return (

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Open the options dialog on Home Assistant 2025.12 and newer
+
 ## [0.1.3] - 2025-11-30
 
 ### Fixed
