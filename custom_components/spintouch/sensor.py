@@ -109,6 +109,7 @@ class SpinTouchSensor(
 
     def __init__(
         self,
+        *,
         coordinator: SpinTouchCoordinator,
         entry: SpinTouchConfigEntry,
         key: str,
