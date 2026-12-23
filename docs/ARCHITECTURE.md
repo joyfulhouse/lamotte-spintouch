@@ -234,7 +234,7 @@ Bytes 2-5: Float32 value (little-endian)
 ### Connection Failures
 
 - Retry with exponential backoff via `bleak_retry_connector`
-- Start visibility polling after unexpected disconnect
+- Start visibility polling after an unexpected disconnect or a failed reconnect
 - Log errors at appropriate levels
 
 ### Data Validation
@@ -293,9 +293,9 @@ logger:
 
 ## Dependencies
 
-- `homeassistant>=2024.1.0`
-- `bleak>=0.21.0` - BLE client library
-- `bleak-retry-connector>=3.1.0` - Connection retry logic
+- `homeassistant>=2025.11.0`
+- `bleak>=1.0.0` - BLE client library
+- `bleak-retry-connector>=4.4.0` - Connection retry logic
 
 ## Future Considerations
 

@@ -7,9 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-23
+
 ### Fixed
 
 - Open the options dialog on Home Assistant 2025.12 and newer
+- Keep looking for the SpinTouch when the reconnect after the 5-minute phone app window, or
+  a Force Reconnect, fails. Before, only a new Bluetooth advertisement could bring it back
+- Release the Bluetooth link when subscribing to results fails, so the next attempt starts
+  over instead of appearing connected without receiving readings
+- Stop timers and connection attempts when the integration is unloaded, reloaded or removed,
+  so it no longer reconnects in the background and blocks the phone app
+- Handle Bluetooth timeouts while reading results
+- Accept a reading whose device timestamp is invalid instead of dropping it as a duplicate
+- Show Bromine readings between 20 and 33 ppm
+- Clear FC/CYA Ratio when Cyanuric Acid is 0 instead of keeping the previous ratio
+- Accept a manually entered Bluetooth address in lowercase
+
+### Changed
+
+- Documentation: correct the minimum Home Assistant version (2025.11.0), the manual
+  installation steps and what the Disk Series setting does
 
 ## [0.1.3] - 2025-11-30
 
@@ -48,7 +66,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - ESPHome Bluetooth Proxy support
 
 <!-- Version comparison links -->
-[Unreleased]: https://github.com/joyfulhouse/lamotte-spintouch/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/joyfulhouse/lamotte-spintouch/compare/v0.1.4...HEAD
+[0.1.4]: https://github.com/joyfulhouse/lamotte-spintouch/compare/v0.1.3...v0.1.4
 [0.1.3]: https://github.com/joyfulhouse/lamotte-spintouch/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/joyfulhouse/lamotte-spintouch/compare/v0.1.0...v0.1.2
 [0.1.0]: https://github.com/joyfulhouse/lamotte-spintouch/releases/tag/v0.1.0

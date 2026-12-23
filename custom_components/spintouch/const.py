@@ -187,7 +187,7 @@ SENSORS: list[SensorDefinition] = [
         decimals=2,
         param_ids=[ParamId.BROMINE],
         min_valid=0,
-        max_valid=20,
+        max_valid=40,  # 0-33 ppm range per LaMotte specs
     ),
     SensorDefinition(
         key="ph",

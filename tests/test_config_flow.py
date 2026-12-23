@@ -145,7 +145,7 @@ class TestConfigFlow:
         assert call_kwargs["data"][CONF_DISK_SERIES] == "303"
 
     async def test_flow_user_manual_address(self) -> None:
-        """Test user enters address manually."""
+        """Test a manually entered address is stored the way Home Assistant looks it up."""
         flow = SpinTouchConfigFlow()
         flow.hass = MagicMock()
         flow._discovered_devices = {}
@@ -160,7 +160,7 @@ class TestConfigFlow:
             mock_create.return_value = {"type": "create_entry"}
             result = await flow.async_step_user(
                 {
-                    "address": manual_address,
+                    "address": f" {manual_address.lower()} ",
                     CONF_DISK_SERIES: "auto",
                 }
             )

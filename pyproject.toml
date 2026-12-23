@@ -1,6 +1,6 @@
 [project]
 name = "lamotte-spintouch"
-version = "0.1.3"
+version = "0.1.4"
 description = "Home Assistant integration for LaMotte WaterLink Spin Touch"
 readme = "README.md"
 license = "MIT"

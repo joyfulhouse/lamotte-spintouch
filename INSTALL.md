@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- Home Assistant 2024.1.0 or newer.
+- Home Assistant 2025.11.0 or newer.
 - [HACS](https://hacs.xyz) installed (recommended), or filesystem access to your
   Home Assistant `config` directory (for manual installation).
 
@@ -20,11 +20,10 @@ Or use this one-click link:
 
 ## Method 2 — Manual installation
 
-1. Download the latest release from the
+1. Download `spintouch.zip` from the latest release on the
    [releases page](https://github.com/joyfulhouse/lamotte-spintouch/releases).
-2. Copy the `custom_components/spintouch` folder into your Home Assistant
-   `config/custom_components/` directory. The result should be
-   `config/custom_components/spintouch/`.
+2. Create the folder `config/custom_components/spintouch/` and extract the zip
+   into it, so that `manifest.json` sits directly in that folder.
 3. **Restart Home Assistant.**
 
 ## Adding the Integration

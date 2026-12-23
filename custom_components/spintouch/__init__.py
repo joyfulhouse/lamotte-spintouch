@@ -47,6 +47,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: SpinTouchConfigEntry) ->
 
     coordinator = SpinTouchCoordinator(hass, address, service_info)
 
+    # Runs on unload, reload and failed setup, after the callbacks below are removed
+    entry.async_on_unload(coordinator.async_shutdown)
+
     # Initialize coordinator data so restore can work before device connects
     coordinator.async_set_updated_data(coordinator._data)
 
@@ -85,9 +88,5 @@ async def async_unload_entry(hass: HomeAssistant, entry: SpinTouchConfigEntry) -
     """Unload a config entry."""
     _LOGGER.info("Unloading SpinTouch entry %s", entry.entry_id)
 
-    # Disconnect from device
-    await entry.runtime_data.async_disconnect()
-
-    # Unload platforms
     unload_ok: bool = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     return unload_ok

@@ -76,6 +76,7 @@ class TimerManager:
         self._hass = hass
         self._logger = logger or _LOGGER
         self._timers: dict[str, asyncio.TimerHandle] = {}
+        self._closed = False
 
     def schedule(
         self,
@@ -93,6 +94,9 @@ class TimerManager:
             delay: Delay in seconds before the callback is executed.
             callback_fn: Function to call when the timer fires.
         """
+        if self._closed:
+            return
+
         # Cancel existing timer with same name (restart behavior)
         self.cancel(name)
 
@@ -125,6 +129,11 @@ class TimerManager:
         """Cancel all active timers."""
         for name in list(self._timers.keys()):
             self.cancel(name)
+
+    def close(self) -> None:
+        """Cancel all timers and refuse new ones, for use on unload."""
+        self._closed = True
+        self.cancel_all()
 
     def is_active(self, name: str) -> bool:
         """Check if a timer is currently active.

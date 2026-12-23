@@ -39,5 +39,5 @@ jobs:
           echo "### Manual Installation" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "1. Download \`spintouch.zip\` from this release" >> $GITHUB_STEP_SUMMARY
-          echo "2. Extract to your \`custom_components/\` directory" >> $GITHUB_STEP_SUMMARY
+          echo "2. Extract into a new \`custom_components/spintouch/\` folder" >> $GITHUB_STEP_SUMMARY
           echo "3. Restart Home Assistant" >> $GITHUB_STEP_SUMMARY
