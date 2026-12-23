@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -17,6 +18,7 @@ from custom_components.spintouch.coordinator import (
     TIMER_VISIBILITY_CHECK,
     SpinTouchCoordinator,
 )
+from homeassistant import config_entries
 
 from .conftest import SAMPLE_BLE_DATA, get_config_entry_data
 
@@ -60,6 +62,20 @@ def coordinator(hass: HomeAssistant) -> Generator[SpinTouchCoordinator]:
     instance = SpinTouchCoordinator(hass, ADDRESS)
     yield instance
     instance._timers.cancel_all()
+
+
+async def set_up_entry(hass: HomeAssistant, entry: MockConfigEntry) -> SpinTouchCoordinator:
+    """Set up the integration without its platforms, in the context HA provides."""
+    token = config_entries.current_entry.set(entry)
+    try:
+        with (
+            patch("custom_components.spintouch.bluetooth"),
+            patch.object(hass.config_entries, "async_forward_entry_setups"),
+        ):
+            assert await async_setup_entry(hass, entry)
+    finally:
+        config_entries.current_entry.reset(token)
+    return entry.runtime_data
 
 
 @pytest.mark.parametrize("error", [BleakError("no"), TimeoutError()])
@@ -130,12 +146,7 @@ async def test_reading_schedules_disconnect(
 async def test_unload_releases_device(hass: HomeAssistant, establish: AsyncMock) -> None:
     """Unloading disconnects, stops all timers and refuses later connections."""
     entry = MockConfigEntry(domain=DOMAIN, data=get_config_entry_data())
-    with (
-        patch("custom_components.spintouch.bluetooth"),
-        patch.object(hass.config_entries, "async_forward_entry_setups"),
-    ):
-        assert await async_setup_entry(hass, entry)
-    coordinator = entry.runtime_data
+    coordinator = await set_up_entry(hass, entry)
     coordinator._schedule_reconnect()
 
     await entry._async_process_on_unload(hass)
@@ -162,3 +173,80 @@ async def test_unload_while_connecting_releases_device(
     assert not await coordinator.async_connect()
     client.disconnect.assert_awaited_once()
     assert not coordinator.data.connected
+
+
+async def test_failed_first_connection_keeps_checking(
+    hass: HomeAssistant, establish: AsyncMock
+) -> None:
+    """A failed connection during setup is retried, with the address HA knows."""
+    establish.side_effect = BleakError("no free slot")
+    entry = MockConfigEntry(domain=DOMAIN, data={"address": ADDRESS.lower()})
+    coordinator = await set_up_entry(hass, entry)
+    assert coordinator.address == ADDRESS
+    assert coordinator._timers.is_active(TIMER_VISIBILITY_CHECK)
+
+    await entry._async_process_on_unload(hass)
+    assert not coordinator._timers.is_active(TIMER_VISIBILITY_CHECK)
+
+
+async def test_failed_connection_after_advertisement_keeps_checking(
+    hass: HomeAssistant, coordinator: SpinTouchCoordinator, establish: AsyncMock
+) -> None:
+    """A failed connection after an advertisement is retried."""
+    establish.side_effect = BleakError("no free slot")
+    coordinator.async_handle_bluetooth_event(MagicMock(), MagicMock())
+    await hass.async_block_till_done()
+    assert coordinator._timers.is_active(TIMER_VISIBILITY_CHECK)
+
+
+async def test_late_disconnect_of_old_link_is_ignored(
+    coordinator: SpinTouchCoordinator, establish: AsyncMock
+) -> None:
+    """Only the current link can report a disconnect."""
+    await coordinator.async_connect()
+    coordinator._on_disconnect(make_client())
+    assert coordinator.data.connected
+    assert not coordinator._timers.is_active(TIMER_VISIBILITY_CHECK)
+
+    coordinator._on_disconnect(establish.return_value)
+    assert not coordinator.data.connected
+    assert coordinator._timers.is_active(TIMER_VISIBILITY_CHECK)
+
+
+async def test_phone_window_starts_after_force_reconnect(
+    hass: HomeAssistant, coordinator: SpinTouchCoordinator, establish: AsyncMock
+) -> None:
+    """A link drop and Force Reconnect after a reading don't cancel the phone window."""
+    with patch(f"{COORDINATOR}.DISCONNECT_DELAY", 0.05):
+        await coordinator.async_connect()
+        await coordinator._async_read_data()
+        coordinator._on_disconnect(establish.return_value)
+        await coordinator.async_force_reconnect()
+        assert coordinator.data.connected
+        while coordinator._timers.is_active(TIMER_DISCONNECT):
+            await asyncio.sleep(0.01)
+        await hass.async_block_till_done()
+
+    assert not coordinator.data.connected
+    assert coordinator._timers.is_active(TIMER_RECONNECT)
+    attempts = establish.await_count
+    await coordinator.async_connect_or_retry()
+    assert establish.await_count == attempts
+    assert not coordinator._timers.is_active(TIMER_VISIBILITY_CHECK)
+
+
+async def test_phone_window_starting_while_connecting_releases_device(
+    coordinator: SpinTouchCoordinator, establish: AsyncMock
+) -> None:
+    """A connection that completes inside the phone window is dropped again."""
+    client = make_client()
+
+    def _window_starts(*_args: object, **_kwargs: object) -> MagicMock:
+        coordinator._stay_disconnected = True
+        return client
+
+    establish.side_effect = _window_starts
+    await coordinator.async_connect_or_retry()
+    client.disconnect.assert_awaited_once()
+    assert not coordinator.data.connected
+    assert not coordinator._timers.is_active(TIMER_VISIBILITY_CHECK)

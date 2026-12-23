@@ -27,7 +27,8 @@ type SpinTouchConfigEntry = ConfigEntry[SpinTouchCoordinator]
 async def async_setup_entry(hass: HomeAssistant, entry: SpinTouchConfigEntry) -> bool:
     """Set up SpinTouch from a config entry."""
     # Handle both old and new config entry formats
-    address: str = entry.data.get(CONF_ADDRESS) or entry.unique_id or ""
+    # Home Assistant looks devices up by their uppercase address
+    address = str(entry.data.get(CONF_ADDRESS) or entry.unique_id or "").strip().upper()
     if not address:
         _LOGGER.error("No address found in config entry data or unique_id")
         return False
@@ -45,10 +46,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SpinTouchConfigEntry) ->
     else:
         _LOGGER.info("SpinTouch not currently visible via Bluetooth")
 
-    coordinator = SpinTouchCoordinator(hass, address, service_info)
-
-    # Runs on unload, reload and failed setup, after the callbacks below are removed
-    entry.async_on_unload(coordinator.async_shutdown)
+    coordinator = SpinTouchCoordinator(hass, address, service_info, entry)
 
     # Initialize coordinator data so restore can work before device connects
     coordinator.async_set_updated_data(coordinator._data)
@@ -76,7 +74,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SpinTouchConfigEntry) ->
     entry.runtime_data = coordinator
 
     # Initial connection attempt
-    await coordinator.async_connect()
+    await coordinator.async_connect_or_retry()
 
     # Set up platforms
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

@@ -12,17 +12,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Open the options dialog on Home Assistant 2025.12 and newer
-- Keep looking for the SpinTouch when the reconnect after the 5-minute phone app window, or
-  a Force Reconnect, fails. Before, only a new Bluetooth advertisement could bring it back
+- Keep looking for the SpinTouch when a connection attempt fails: at startup, after the
+  5-minute phone app window or with Force Reconnect. Before, only a new Bluetooth
+  advertisement could bring it back
+- Always start the 5-minute phone app window after a reading, also when the link dropped or
+  Force Reconnect was pressed right after it
 - Release the Bluetooth link when subscribing to results fails, so the next attempt starts
   over instead of appearing connected without receiving readings
-- Stop timers and connection attempts when the integration is unloaded, reloaded or removed,
-  so it no longer reconnects in the background and blocks the phone app
+- Stop the timers when the integration is unloaded, reloaded or removed, and release a
+  connection that was still being made, so it no longer reconnects in the background and
+  blocks the phone app
 - Handle Bluetooth timeouts while reading results
 - Accept a reading whose device timestamp is invalid instead of dropping it as a duplicate
 - Show Bromine readings between 20 and 33 ppm
 - Clear FC/CYA Ratio when Cyanuric Acid is 0 instead of keeping the previous ratio
-- Accept a manually entered Bluetooth address in lowercase
+- Accept a manually entered Bluetooth address in lowercase, also for existing entries
 
 ### Changed
 

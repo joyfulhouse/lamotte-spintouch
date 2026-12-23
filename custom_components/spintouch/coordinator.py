@@ -47,6 +47,7 @@ if TYPE_CHECKING:
     from datetime import datetime
 
     from homeassistant.components.bluetooth import BluetoothServiceInfoBleak
+    from homeassistant.config_entries import ConfigEntry
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -350,11 +351,16 @@ class SpinTouchCoordinator(DataUpdateCoordinator[SpinTouchData]):  # type: ignor
         hass: HomeAssistant,
         address: str,
         service_info: BluetoothServiceInfoBleak | None = None,
+        config_entry: ConfigEntry | None = None,
     ) -> None:
-        """Initialize the coordinator."""
+        """Initialize the coordinator.
+
+        The base class calls async_shutdown when config_entry is unloaded.
+        """
         super().__init__(
             hass,
             _LOGGER,
+            config_entry=config_entry,
             name=DOMAIN,
             update_interval=None,
         )
@@ -369,7 +375,6 @@ class SpinTouchCoordinator(DataUpdateCoordinator[SpinTouchData]):  # type: ignor
         # Connection state flags
         self._expected_disconnect = False
         self._stay_disconnected = False
-        self._reading_received = False
         self._shut_down = False
         self._connect_lock = asyncio.Lock()
 
@@ -386,9 +391,6 @@ class SpinTouchCoordinator(DataUpdateCoordinator[SpinTouchData]):  # type: ignor
 
     async def async_connect(self) -> bool:
         """Connect to the SpinTouch device."""
-        if self._shut_down:
-            return False
-
         if self._stay_disconnected:
             _LOGGER.debug(
                 "Skipping connection - in reconnect delay period (allowing phone app access)"
@@ -396,42 +398,41 @@ class SpinTouchCoordinator(DataUpdateCoordinator[SpinTouchData]):  # type: ignor
             return False
 
         async with self._connect_lock:
-            if self._shut_down:
+            if self._shut_down or self._stay_disconnected:
                 return False
 
             if self._client and self._client.is_connected:
                 _LOGGER.debug("Already connected to %s", self.address)
                 return True
 
-            try:
-                _LOGGER.info("Connecting to SpinTouch at %s", self.address)
+            return await self._async_open_link()
 
-                device = bluetooth.async_ble_device_from_address(
-                    self.hass, self.address, connectable=True
-                )
-                if not device:
-                    _LOGGER.warning("Device %s not found via Bluetooth proxy", self.address)
-                    return False
+    async def _async_open_link(self) -> bool:
+        """Open the link and subscribe to results. Call with the connect lock held."""
+        try:
+            _LOGGER.info("Connecting to SpinTouch at %s", self.address)
 
-                self._expected_disconnect = False
-                self._reading_received = False
-                self._client = await establish_connection(
-                    BleakClient,
-                    device,
-                    self.address,
-                    disconnected_callback=self._on_disconnect,
-                )
+            device = bluetooth.async_ble_device_from_address(
+                self.hass, self.address, connectable=True
+            )
+            if not device:
+                _LOGGER.warning("Device %s not found via Bluetooth proxy", self.address)
+                return False
 
-                await self._client.start_notify(
-                    STATUS_CHARACTERISTIC_UUID,
-                    self._on_status_notification,
-                )
+            self._expected_disconnect = False
+            self._client = await establish_connection(
+                BleakClient,
+                device,
+                self.address,
+                disconnected_callback=self._on_disconnect,
+            )
 
-                if self._shut_down:
-                    # Unloaded while connecting - don't hold on to the device
-                    await self._async_drop_client()
-                    return False
+            await self._client.start_notify(
+                STATUS_CHARACTERISTIC_UUID,
+                self._on_status_notification,
+            )
 
+            if not self._shut_down and not self._stay_disconnected:
                 self._data.connected = True
                 self._data.connection_enabled = True
                 self._stop_visibility_checks()  # Stop checking now that we're connected
@@ -439,18 +440,17 @@ class SpinTouchCoordinator(DataUpdateCoordinator[SpinTouchData]):  # type: ignor
                 self.async_set_updated_data(self._data)
                 return True
 
-            except BleakError as err:
-                _LOGGER.error("Failed to connect to %s: %s", self.address, err)
-                await self._async_drop_client()
-                self._data.connected = False
-                self.async_set_updated_data(self._data)
-                return False
-            except Exception as err:
-                _LOGGER.exception("Unexpected error connecting to %s: %s", self.address, err)
-                await self._async_drop_client()
-                self._data.connected = False
-                self.async_set_updated_data(self._data)
-                return False
+            _LOGGER.debug("%s is no longer wanted, releasing it", self.address)
+
+        except BLE_ERRORS as err:
+            _LOGGER.error("Failed to connect to %s: %s", self.address, err)
+        except Exception as err:
+            _LOGGER.exception("Unexpected error connecting to %s: %s", self.address, err)
+
+        await self._async_drop_client()
+        self._data.connected = False
+        self.async_set_updated_data(self._data)
+        return False
 
     async def _async_drop_client(self) -> None:
         """Release a link that never became usable.
@@ -493,14 +493,17 @@ class SpinTouchCoordinator(DataUpdateCoordinator[SpinTouchData]):  # type: ignor
         _LOGGER.info("Force reconnect requested")
         self._timers.cancel(TIMER_RECONNECT)
         self._stay_disconnected = False
-        self._reading_received = False
         self._data.connection_enabled = True
         self.async_set_updated_data(self._data)
-        await self._async_connect_or_retry()
+        await self.async_connect_or_retry()
 
     @callback  # type: ignore[misc, untyped-decorator]
-    def _on_disconnect(self, _client: BleakClient) -> None:
+    def _on_disconnect(self, client: BleakClient) -> None:
         """Handle disconnection."""
+        if client is not self._client:
+            _LOGGER.debug("Ignoring disconnect of a link that was already released")
+            return
+
         _LOGGER.info(
             "Disconnected from SpinTouch at %s (expected: %s)",
             self.address,
@@ -542,7 +545,6 @@ class SpinTouchCoordinator(DataUpdateCoordinator[SpinTouchData]):  # type: ignor
 
                 await self._async_send_ack()
 
-                self._reading_received = True
                 self.async_set_updated_data(self._data)
                 self._schedule_disconnect()
             else:
@@ -564,18 +566,16 @@ class SpinTouchCoordinator(DataUpdateCoordinator[SpinTouchData]):  # type: ignor
 
     def _schedule_disconnect(self) -> None:
         """Schedule disconnect after delay to allow phone app access."""
-        self._reading_received = True
 
         def _disconnect_callback() -> None:
-            if self._reading_received:
-                _LOGGER.info(
-                    "No new data after %ds, disconnecting to allow phone app access",
-                    DISCONNECT_DELAY,
-                )
-                self._stay_disconnected = True
-                self._data.connection_enabled = False
-                self.async_set_updated_data(self._data)
-                self.hass.async_create_task(self._async_disconnect_and_schedule_reconnect())
+            _LOGGER.info(
+                "No new data after %ds, disconnecting to allow phone app access",
+                DISCONNECT_DELAY,
+            )
+            self._stay_disconnected = True
+            self._data.connection_enabled = False
+            self.async_set_updated_data(self._data)
+            self.hass.async_create_task(self._async_disconnect_and_schedule_reconnect())
 
         self._timers.schedule(TIMER_DISCONNECT, DISCONNECT_DELAY, _disconnect_callback)
 
@@ -593,12 +593,11 @@ class SpinTouchCoordinator(DataUpdateCoordinator[SpinTouchData]):  # type: ignor
                 RECONNECT_DELAY,
             )
             self._stay_disconnected = False
-            self._reading_received = False
             self._data.connection_enabled = True
             self.async_set_updated_data(self._data)
 
             _LOGGER.info("Attempting to reconnect to %s", self.address)
-            self.hass.async_create_task(self._async_connect_or_retry())
+            self.hass.async_create_task(self.async_connect_or_retry())
 
         self._timers.schedule(TIMER_RECONNECT, RECONNECT_DELAY, _reconnect_callback)
         _LOGGER.info(
@@ -606,10 +605,12 @@ class SpinTouchCoordinator(DataUpdateCoordinator[SpinTouchData]):  # type: ignor
             RECONNECT_DELAY,
         )
 
-    async def _async_connect_or_retry(self) -> None:
-        """Try to connect, and keep checking for the device if that fails."""
-        success = await self.async_connect()
-        if not success and not self._data.connected and not self._shut_down:
+    async def async_connect_or_retry(self) -> None:
+        """Try to connect, and keep checking for the device if that fails.
+
+        During the phone app window the reconnect timer takes over instead.
+        """
+        if not await self.async_connect() and not self._stay_disconnected and not self._shut_down:
             _LOGGER.info(
                 "Connection failed, will retry in %ds",
                 VISIBILITY_CHECK_INTERVAL,
@@ -619,9 +620,9 @@ class SpinTouchCoordinator(DataUpdateCoordinator[SpinTouchData]):  # type: ignor
     def _start_visibility_checks(self) -> None:
         """Start periodic checks for device visibility.
 
-        When disconnected unexpectedly (device powered off) or when a reconnect
-        fails, we periodically check if the device becomes visible again via Bluetooth. This handles
-        cases where BLE advertisement callbacks aren't reliably delivered.
+        When disconnected unexpectedly (device powered off) or when a connection
+        attempt fails, we periodically check if the device becomes visible again
+        via Bluetooth. This handles cases where BLE advertisement callbacks aren't reliably delivered.
         """
 
         def _visibility_check_callback() -> None:
@@ -634,7 +635,7 @@ class SpinTouchCoordinator(DataUpdateCoordinator[SpinTouchData]):  # type: ignor
                     "Device %s now visible, attempting connection",
                     self.address,
                 )
-                self.hass.async_create_task(self._async_connect_or_retry())
+                self.hass.async_create_task(self.async_connect_or_retry())
             else:
                 # Device not visible, schedule another check
                 _LOGGER.debug(
@@ -686,6 +687,6 @@ class SpinTouchCoordinator(DataUpdateCoordinator[SpinTouchData]):  # type: ignor
             and not self._connect_lock.locked()
         ):
             _LOGGER.info("Device seen and not connected, attempting connection...")
-            self.hass.async_create_task(self.async_connect())
+            self.hass.async_create_task(self.async_connect_or_retry())
         elif self._stay_disconnected:
             _LOGGER.info("Device seen but in reconnect delay period - not connecting")

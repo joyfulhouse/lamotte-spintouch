@@ -234,7 +234,7 @@ Bytes 2-5: Float32 value (little-endian)
 ### Connection Failures
 
 - Retry with exponential backoff via `bleak_retry_connector`
-- Start visibility polling after an unexpected disconnect or a failed reconnect
+- Start visibility polling after an unexpected disconnect or a failed connection attempt
 - Log errors at appropriate levels
 
 ### Data Validation
