@@ -10,6 +10,8 @@ from custom_components.spintouch.const import (
 )
 from custom_components.spintouch.coordinator import SpinTouchData
 
+from .conftest import SAMPLE_BLE_DATA
+
 
 class TestSpinTouchData:
     """Test the SpinTouchData class."""
