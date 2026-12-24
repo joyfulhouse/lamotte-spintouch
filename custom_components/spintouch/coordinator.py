@@ -622,7 +622,8 @@ class SpinTouchCoordinator(DataUpdateCoordinator[SpinTouchData]):  # type: ignor
 
         When disconnected unexpectedly (device powered off) or when a connection
         attempt fails, we periodically check if the device becomes visible again
-        via Bluetooth. This handles cases where BLE advertisement callbacks aren't reliably delivered.
+        via Bluetooth. This handles cases where BLE advertisement callbacks aren't
+        reliably delivered.
         """
 
         def _visibility_check_callback() -> None:
