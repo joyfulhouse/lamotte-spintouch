@@ -28,11 +28,11 @@ window before reconnecting.
 - Auto-disconnect after reading to allow phone app access
 - State persistence: sensor values survive Home Assistant restarts
 - Calculated metrics: Combined Chlorine and FC/CYA Ratio
-- Disk-series awareness: correctly maps parameters for Series 203, 204, 303, 304, and 402
+- Reads results from SpinDisk Series 203, 204, 303, 304, and 402
 
 ## Prerequisites
 
-- Home Assistant 2024.1.0 or newer
+- Home Assistant 2025.11.0 or newer
 - LaMotte WaterLink Spin Touch device with SpinDisk reagent cartridge
 - [ESPHome Bluetooth Proxy](https://esphome.io/components/bluetooth_proxy/) or a built-in Bluetooth adapter on the Home Assistant host
 
@@ -60,7 +60,7 @@ from **Settings → Devices & Services**.
 | Parameter | Description | Default |
 |---|---|---|
 | Bluetooth Address | MAC address of your SpinTouch | Auto-discovered |
-| Disk Series | SpinDisk series (203, 204, 303, 304, 402) | Auto-detect |
+| Disk Series | SpinDisk series (203, 204, 303, 304); use Auto-detect for 402 | Auto-detect |
 
 To remove: **Settings → Devices & Services → LaMotte SpinTouch → ⋮ → Delete**.
 
@@ -109,7 +109,7 @@ To remove: **Settings → Devices & Services → LaMotte SpinTouch → ⋮ → D
 | 303 | FC, TC, Br, pH, Alk, Ca, CYA, Cu, Fe, Salt, Borate | Standard range |
 | 204 | FC, TC, Br, pH, Alk, Ca, CYA, Cu, Salt, Phosphate | High-range Ca/Salt |
 | 304 | FC, TC, Br, pH, Alk, Ca, CYA, Cu, Salt, Borate | High-range Ca/Salt |
-| 402 | pH, Alk, Ca, Cu, Fe, Borate, Biguanide | Biguanide pools |
+| 402 | pH, Alk, Ca, Cu, Fe, Borate, Biguanide | Biguanide pools; no Biguanide sensor yet |
 
 ## Automation Examples
 

@@ -10,6 +10,8 @@ from custom_components.spintouch.const import (
 )
 from custom_components.spintouch.coordinator import SpinTouchData
 
+from .conftest import SAMPLE_BLE_DATA
+
 
 class TestSpinTouchData:
     """Test the SpinTouchData class."""
@@ -91,6 +93,32 @@ class TestSpinTouchData:
         # Second parse with same data should return False (no new data)
         result2 = data.update_from_bytes(ble_data)
         assert result2 is False
+
+    def test_unreadable_timestamp_is_not_a_duplicate(self) -> None:
+        """A reading with an invalid device clock is kept, not dropped as a duplicate."""
+        data = SpinTouchData()
+        assert data.update_from_bytes(SAMPLE_BLE_DATA)
+
+        report = bytearray(SAMPLE_BLE_DATA)
+        report[76:79] = bytes(3)  # Year 2000, month 0, day 0
+        assert data.update_from_bytes(bytes(report))
+        assert data.report_time is None
+
+    def test_second_report_replaces_derived_state(self) -> None:
+        """Nothing derived from the previous report survives when it no longer applies."""
+        data = SpinTouchData()
+        assert data.update_from_bytes(SAMPLE_BLE_DATA)
+        assert data.values["fc_cya_ratio"] is not None
+
+        report = bytearray(SAMPLE_BLE_DATA)
+        report[4] = 0x03  # Bromine instead of free chlorine
+        report[6:10] = struct.pack("<f", 30.0)
+        report[42:46] = struct.pack("<f", 0.0)  # Cyanuric acid
+        report[80] += 1  # One minute later
+        assert data.update_from_bytes(bytes(report))
+        assert data.values["bromine"] == 30.0
+        assert data.values["fc_cya_ratio"] is None
+        assert 0x01 not in data.detected_param_ids
 
     def test_calculated_combined_chlorine(self) -> None:
         """Test combined chlorine calculation."""

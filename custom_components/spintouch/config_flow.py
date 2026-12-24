@@ -95,7 +95,8 @@ class SpinTouchConfigFlow(ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg,m
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            address = user_input[CONF_ADDRESS]
+            # Home Assistant looks devices up by their uppercase address
+            address = user_input[CONF_ADDRESS].strip().upper()
             disk_series = user_input.get(CONF_DISK_SERIES, DEFAULT_DISK_SERIES)
 
             await self.async_set_unique_id(address, raise_on_progress=False)

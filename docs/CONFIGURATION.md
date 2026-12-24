@@ -18,14 +18,13 @@ Full configuration reference for LaMotte SpinTouch.
 | Parameter | Description | Default |
 |---|---|---|
 | Bluetooth Address | MAC address of your SpinTouch device | Auto-discovered |
-| Disk Series | SpinDisk series you use (203, 204, 303, 304, 402) | Auto-detect |
+| Disk Series | SpinDisk series you use (203, 204, 303, 304); use Auto-detect for 402 | Auto-detect |
 
 ### Disk Series Selection
 
-Choosing the correct disk series ensures that the integration maps chemical
-parameters correctly. If you leave **Auto-detect**, the integration infers the
-series from the device data on each test. Manual selection is useful when the
-device returns ambiguous data.
+The disk series is stored with the integration but does not currently change how
+results are read: each result carries its own parameter ID, and the integration
+maps that ID the same way for every disk. **Auto-detect** is fine for all disks.
 
 | Series | Tests included |
 |---|---|
@@ -37,14 +36,14 @@ device returns ambiguous data.
 
 ## Reconfiguration
 
-To change the disk series or Bluetooth address after initial setup, remove and
-re-add the integration:
+To change the disk series, open **Settings → Devices & Services → LaMotte
+SpinTouch** and use **Configure** (or **⋮ → Reconfigure**).
+
+To change the Bluetooth address, remove and re-add the integration:
 
 1. Go to **Settings → Devices & Services**.
 2. Find **LaMotte SpinTouch** and click **⋮ → Delete**.
 3. Re-add the integration with the updated settings.
-
-An options flow for in-place reconfiguration is planned for a future release.
 
 ## Advanced Options
 

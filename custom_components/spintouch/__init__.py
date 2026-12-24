@@ -45,7 +45,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SpinTouchConfigEntry) ->
     else:
         _LOGGER.info("SpinTouch not currently visible via Bluetooth")
 
-    coordinator = SpinTouchCoordinator(hass, address, service_info)
+    coordinator = SpinTouchCoordinator(hass, address, service_info, entry)
 
     # Initialize coordinator data so restore can work before device connects
     coordinator.async_set_updated_data(coordinator._data)
@@ -73,7 +73,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SpinTouchConfigEntry) ->
     entry.runtime_data = coordinator
 
     # Initial connection attempt
-    await coordinator.async_connect()
+    await coordinator.async_connect_or_retry()
 
     # Set up platforms
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -85,9 +85,5 @@ async def async_unload_entry(hass: HomeAssistant, entry: SpinTouchConfigEntry) -
     """Unload a config entry."""
     _LOGGER.info("Unloading SpinTouch entry %s", entry.entry_id)
 
-    # Disconnect from device
-    await entry.runtime_data.async_disconnect()
-
-    # Unload platforms
     unload_ok: bool = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     return unload_ok

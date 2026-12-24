@@ -154,7 +154,7 @@ The integration fails to load after installation.
 
 1. **Check Home Assistant version**
 
-   This integration requires Home Assistant 2024.1.0 or newer.
+   This integration requires Home Assistant 2025.11.0 or newer.
 
 2. **Verify Bluetooth component**
 
@@ -166,8 +166,8 @@ The integration fails to load after installation.
 3. **Check for missing dependencies**
 
    The integration requires:
-   - `bleak>=0.21.0`
-   - `bleak-retry-connector>=3.1.0`
+   - `bleak>=1.0.0`
+   - `bleak-retry-connector>=4.4.0`
 
    These should be installed automatically, but can be verified in logs.
 
