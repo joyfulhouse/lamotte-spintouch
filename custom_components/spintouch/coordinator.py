@@ -432,7 +432,9 @@ class SpinTouchCoordinator(DataUpdateCoordinator[SpinTouchData]):  # type: ignor
                 self._on_status_notification,
             )
 
-            if not self._shut_down and not self._stay_disconnected:
+            wanted = not self._shut_down and not self._stay_disconnected
+            if wanted and self._client and self._client.is_connected:
+                self._expected_disconnect = False  # A disconnect request may have overlapped
                 self._data.connected = True
                 self._data.connection_enabled = True
                 self._stop_visibility_checks()  # Stop checking now that we're connected
@@ -440,7 +442,7 @@ class SpinTouchCoordinator(DataUpdateCoordinator[SpinTouchData]):  # type: ignor
                 self.async_set_updated_data(self._data)
                 return True
 
-            _LOGGER.debug("%s is no longer wanted, releasing it", self.address)
+            _LOGGER.debug("Link to %s was lost or is no longer wanted, releasing it", self.address)
 
         except BLE_ERRORS as err:
             _LOGGER.error("Failed to connect to %s: %s", self.address, err)

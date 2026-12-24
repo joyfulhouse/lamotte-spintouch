@@ -27,8 +27,7 @@ type SpinTouchConfigEntry = ConfigEntry[SpinTouchCoordinator]
 async def async_setup_entry(hass: HomeAssistant, entry: SpinTouchConfigEntry) -> bool:
     """Set up SpinTouch from a config entry."""
     # Handle both old and new config entry formats
-    # Home Assistant looks devices up by their uppercase address
-    address = str(entry.data.get(CONF_ADDRESS) or entry.unique_id or "").strip().upper()
+    address: str = entry.data.get(CONF_ADDRESS) or entry.unique_id or ""
     if not address:
         _LOGGER.error("No address found in config entry data or unique_id")
         return False

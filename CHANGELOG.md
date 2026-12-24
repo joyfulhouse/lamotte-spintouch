@@ -26,7 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Accept a reading whose device timestamp is invalid instead of dropping it as a duplicate
 - Show Bromine readings between 20 and 33 ppm
 - Clear FC/CYA Ratio when Cyanuric Acid is 0 instead of keeping the previous ratio
-- Accept a manually entered Bluetooth address in lowercase, also for existing entries
+- Accept a manually entered Bluetooth address in lowercase. If you already added the device
+  that way and it never connected, delete it and add it again
 
 ### Changed
 

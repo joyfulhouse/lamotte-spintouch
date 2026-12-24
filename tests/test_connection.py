@@ -178,11 +178,10 @@ async def test_unload_while_connecting_releases_device(
 async def test_failed_first_connection_keeps_checking(
     hass: HomeAssistant, establish: AsyncMock
 ) -> None:
-    """A failed connection during setup is retried, with the address HA knows."""
+    """A failed connection during setup is retried until the entry is unloaded."""
     establish.side_effect = BleakError("no free slot")
-    entry = MockConfigEntry(domain=DOMAIN, data={"address": ADDRESS.lower()})
+    entry = MockConfigEntry(domain=DOMAIN, data=get_config_entry_data())
     coordinator = await set_up_entry(hass, entry)
-    assert coordinator.address == ADDRESS
     assert coordinator._timers.is_active(TIMER_VISIBILITY_CHECK)
 
     await entry._async_process_on_unload(hass)
@@ -250,3 +249,35 @@ async def test_phone_window_starting_while_connecting_releases_device(
     client.disconnect.assert_awaited_once()
     assert not coordinator.data.connected
     assert not coordinator._timers.is_active(TIMER_VISIBILITY_CHECK)
+
+
+async def test_link_lost_while_subscribing_is_retried(
+    coordinator: SpinTouchCoordinator, establish: AsyncMock
+) -> None:
+    """A link that drops just before the subscription returns is not reported as connected."""
+    client = establish.return_value
+
+    async def _drops(*_args: object) -> None:
+        client.is_connected = False
+        coordinator._on_disconnect(client)
+
+    client.start_notify.side_effect = _drops
+    await coordinator.async_connect_or_retry()
+    assert not coordinator.data.connected
+    assert coordinator._timers.is_active(TIMER_VISIBILITY_CHECK)
+
+
+async def test_link_made_during_disconnect_request_is_monitored(
+    coordinator: SpinTouchCoordinator, establish: AsyncMock
+) -> None:
+    """Losing a link that outlived an overlapping disconnect request is unexpected."""
+    client = make_client()
+
+    async def _disconnect_overlaps(*_args: object, **_kwargs: object) -> MagicMock:
+        await coordinator.async_disconnect()
+        return client
+
+    establish.side_effect = _disconnect_overlaps
+    assert await coordinator.async_connect()
+    coordinator._on_disconnect(client)
+    assert coordinator._timers.is_active(TIMER_VISIBILITY_CHECK)
